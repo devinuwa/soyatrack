@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@theme { --color-brand: #176b45; --color-brand-dark: #125537; --color-brand-light: #e8f4ed; }
+body { background: #f5f8f6; color: #17251e; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+input, select, textarea { width: 100%; padding: 0.65rem 0.75rem; border: 1px solid #ccd8d0; border-radius: 0.5rem; background: white; margin-top: 0.3rem; }
+label { font-size: 0.8rem; color: #6b7b72; font-weight: 600; }
