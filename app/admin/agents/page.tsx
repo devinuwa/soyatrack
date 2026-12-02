@@ -3,7 +3,7 @@ import { getAllData } from "@/lib/data";
 import { money, tonnesFmt } from "@/lib/format";
 import { SetupNotice, Empty } from "@/components/ui";
 import { Shell } from "@/components/nav";
-import { AddLoginForm, RoleButton } from "@/components/user-admin";
+import { AddLoginForm, RoleButton, RemoveLoginButton } from "@/components/user-admin";
 import { isLoginCreationEnabled } from "@/lib/supabase/admin";
 
 export default async function AdminAgents() {
@@ -20,14 +20,14 @@ export default async function AdminAgents() {
     <div className="bg-white rounded-2xl border p-5"><h2 className="font-bold mb-1">Agents</h2>
     <p className="text-sm text-[#6b7b72] mb-4">Performance is worked out from each agent&apos;s purchases.</p>
     {agents.length ? <table className="w-full text-sm"><thead><tr className="text-left text-[#6b7b72]"><th className="py-2">Agent</th><th>Phone</th><th>Purchases</th><th>Tonnes bought</th><th>Purchase value</th><th></th></tr></thead><tbody>
-      {agents.map(a => { const mine = d.purchases.filter(p => p.agent_id === a.id); return (<tr key={a.id} className="border-t"><td className="py-2 font-semibold">{a.full_name}</td><td>{a.phone || ""}</td><td>{mine.length}</td><td>{tonnesFmt(mine.reduce((t,x)=>t+Number(x.tonnes),0))}</td><td>{money(mine.reduce((t,x)=>t+Number(x.total),0))}</td><td className="text-right"><RoleButton userId={a.id} toRole="admin" label="Make admin" name={a.full_name} /></td></tr>); })}
+      {agents.map(a => { const mine = d.purchases.filter(p => p.agent_id === a.id); return (<tr key={a.id} className="border-t"><td className="py-2 font-semibold">{a.full_name}</td><td>{a.phone || ""}</td><td>{mine.length}</td><td>{tonnesFmt(mine.reduce((t,x)=>t+Number(x.tonnes),0))}</td><td>{money(mine.reduce((t,x)=>t+Number(x.total),0))}</td><td className="text-right"><span className="inline-flex gap-2"><RoleButton userId={a.id} toRole="admin" label="Make admin" name={a.full_name} /><RemoveLoginButton userId={a.id} name={a.full_name} /></span></td></tr>); })}
     </tbody></table> : <Empty text="No agents yet. Create the first agent login above." />}
     </div>
 
     <div className="bg-white rounded-2xl border p-5"><h2 className="font-bold mb-1">Admins</h2>
     <p className="text-sm text-[#6b7b72] mb-4">Admins have full access to every record. Only add people you trust with the whole business.</p>
     {admins.length ? <table className="w-full text-sm"><thead><tr className="text-left text-[#6b7b72]"><th className="py-2">Admin</th><th>Phone</th><th></th></tr></thead><tbody>
-      {admins.map(a => (<tr key={a.id} className="border-t"><td className="py-2 font-semibold">{a.full_name}{a.id === me ? " (you)" : ""}</td><td>{a.phone || ""}</td><td className="text-right">{a.id !== me && <RoleButton userId={a.id} toRole="agent" label="Make agent" name={a.full_name} />}</td></tr>))}
+      {admins.map(a => (<tr key={a.id} className="border-t"><td className="py-2 font-semibold">{a.full_name}{a.id === me ? " (you)" : ""}</td><td>{a.phone || ""}</td><td className="text-right">{a.id !== me && <span className="inline-flex gap-2"><RoleButton userId={a.id} toRole="agent" label="Make agent" name={a.full_name} /><RemoveLoginButton userId={a.id} name={a.full_name} /></span>}</td></tr>))}
     </tbody></table> : <Empty text="No admins found." />}
     </div></div></Shell>);
 }
