@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import type { Company } from "@/lib/types";
 
 const btn = "rounded-lg bg-[#176b45] text-white px-4 py-2.5 font-bold disabled:opacity-50";
@@ -20,7 +19,6 @@ async function postJson(url: string, method: string, payload: unknown) {
 export function AddLoginForm({ companies = [], defaultRole = "agent", lockRole = false }: {
   companies?: Company[]; defaultRole?: "agent" | "admin" | "company"; lockRole?: boolean;
 }) {
-  const router = useRouter();
   const [full_name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -38,9 +36,11 @@ export function AddLoginForm({ companies = [], defaultRole = "agent", lockRole =
       await postJson("/api/admin/users", "POST", {
         full_name, email, phone, password, role, company_id: role === "company" ? company_id : null,
       });
-      setDone(`Login created for ${full_name}. They can sign in now with ${email} and the password you set.`);
+      setDone(`Login created for ${full_name}. They can sign in now with ${email} and the password you set. The list below will refresh in a moment.`);
       setName(""); setEmail(""); setPhone(""); setPassword(""); setCompanyId("");
-      router.refresh();
+      // Reload so the new login appears in the list straight away —
+      // a soft refresh did not reliably update the server-rendered lists.
+      setTimeout(() => window.location.reload(), 1600);
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : "Something went wrong. Please try again.");
     } finally { setBusy(false); }
@@ -72,14 +72,13 @@ export function AddLoginForm({ companies = [], defaultRole = "agent", lockRole =
 export function RoleButton({ userId, toRole, label, name }: {
   userId: string; toRole: "admin" | "agent"; label: string; name: string;
 }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   async function run() {
     setBusy(true);
     try {
       await postJson("/api/admin/users", "PATCH", { user_id: userId, role: toRole });
-      router.refresh();
+      window.location.reload();
     } catch (ex) {
       window.alert(ex instanceof Error ? ex.message : "Could not change the role.");
     } finally { setBusy(false); setConfirming(false); }
@@ -96,7 +95,6 @@ export function RoleButton({ userId, toRole, label, name }: {
 
 // Remove a login completely. The person can no longer sign in.
 export function RemoveLoginButton({ userId, name }: { userId: string; name: string }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   async function run() {
@@ -107,7 +105,7 @@ export function RemoveLoginButton({ userId, name }: { userId: string; name: stri
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not remove the login.");
-      router.refresh();
+      window.location.reload();
     } catch (ex) {
       window.alert(ex instanceof Error ? ex.message : "Could not remove the login.");
     } finally { setBusy(false); setConfirming(false); }
