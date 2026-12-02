@@ -65,37 +65,41 @@ export function AddLoginForm({ companies = [], defaultRole = "agent", lockRole =
   </form>);
 }
 
-// Promote / demote one person. Asks first, then calls the API.
+// Promote / demote one person. The button first turns into an inline
+// "are you sure?" with Yes / Cancel, then calls the API. An inline confirm
+// is used instead of a browser popup because popups are blocked or
+// auto-dismissed in some browsers, which silently cancelled the action.
 export function RoleButton({ userId, toRole, label, name }: {
   userId: string; toRole: "admin" | "agent"; label: string; name: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  async function click() {
-    const sure = window.confirm(
-      toRole === "admin"
-        ? `Make ${name} an admin? Admins can see and change everything, including money records.`
-        : `Remove admin access from ${name}? They will become an agent and will only see their own purchases.`);
-    if (!sure) return;
+  const [confirming, setConfirming] = useState(false);
+  async function run() {
     setBusy(true);
     try {
       await postJson("/api/admin/users", "PATCH", { user_id: userId, role: toRole });
       router.refresh();
     } catch (ex) {
       window.alert(ex instanceof Error ? ex.message : "Could not change the role.");
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setConfirming(false); }
   }
-  return <button type="button" className={ghost} disabled={busy} onClick={click}>{busy ? "Working…" : label}</button>;
+  if (confirming) return (<span className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+    <span className="text-xs text-[#43544a] font-semibold">{toRole === "admin"
+      ? `Make ${name} an admin? They will see and change everything, including money records.`
+      : `Remove admin access from ${name}? They become an agent and only see their own purchases.`}</span>
+    <button type="button" className="rounded-lg bg-[#176b45] text-white px-3 py-1.5 text-sm font-bold disabled:opacity-50" disabled={busy} onClick={run}>{busy ? "Working…" : "Yes"}</button>
+    <button type="button" className={ghost} disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
+  </span>);
+  return <button type="button" className={ghost} onClick={() => setConfirming(true)}>{label}</button>;
 }
 
 // Remove a login completely. The person can no longer sign in.
 export function RemoveLoginButton({ userId, name }: { userId: string; name: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  async function click() {
-    const sure = window.confirm(
-      `Remove ${name}'s login completely? They will no longer be able to sign in. This cannot be undone.`);
-    if (!sure) return;
+  const [confirming, setConfirming] = useState(false);
+  async function run() {
     setBusy(true);
     try {
       const res = await fetch("/api/admin/users", {
@@ -106,7 +110,12 @@ export function RemoveLoginButton({ userId, name }: { userId: string; name: stri
       router.refresh();
     } catch (ex) {
       window.alert(ex instanceof Error ? ex.message : "Could not remove the login.");
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setConfirming(false); }
   }
-  return <button type="button" className="rounded-lg bg-red-50 text-red-700 px-3 py-1.5 text-sm font-bold disabled:opacity-50" disabled={busy} onClick={click}>{busy ? "Removing…" : "Remove login"}</button>;
+  if (confirming) return (<span className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+    <span className="text-xs text-red-700 font-semibold">Remove {name}&apos;s login for good? This cannot be undone.</span>
+    <button type="button" className="rounded-lg bg-red-600 text-white px-3 py-1.5 text-sm font-bold disabled:opacity-50" disabled={busy} onClick={run}>{busy ? "Removing…" : "Yes, remove"}</button>
+    <button type="button" className={ghost} disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
+  </span>);
+  return <button type="button" className="rounded-lg bg-red-50 text-red-700 px-3 py-1.5 text-sm font-bold" onClick={() => setConfirming(true)}>Remove login</button>;
 }
