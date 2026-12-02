@@ -3,12 +3,12 @@ import { getAllData } from "@/lib/data";
 import { money, tonnesFmt } from "@/lib/format";
 import { sumPayments } from "@/lib/calculations";
 import { SetupNotice, Empty } from "@/components/ui";
-import { BottomNav, MobileHeader } from "@/components/nav";
+import { BottomNav, AgentHeader } from "@/components/nav";
 import { PurchaseForm, PaymentForm } from "@/components/forms";
 
 export default async function AgentPurchases() {
   const d = await getAllData(); const me = d.profile?.id; const mine = d.purchases.filter(p => p.agent_id === me);
-  return (<div className="min-h-screen pb-20"><MobileHeader title="SoyaTrack — Agent" /><main className="p-4 max-w-3xl mx-auto space-y-4">
+  return (<div className="min-h-screen pb-20"><AgentHeader /><main className="p-4 max-w-3xl mx-auto space-y-4">
     <h1 className="text-xl font-extrabold">Record a purchase</h1>{!d.configured && <SetupNotice />}
     <div className="bg-white rounded-2xl border p-4">{me ? <PurchaseForm fixedAgentId={me} /> : <Empty text="Log in as an agent to record purchases." />}</div>
     <div className="bg-white rounded-2xl border p-4"><h2 className="font-bold mb-3">My purchases</h2>
