@@ -3,8 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Admin-only user management for the dashboard.
-// POST  — create a login (agent, admin or company) and its profile row.
-// PATCH — change an existing person's role (e.g. promote an agent to admin).
+// POST   — create a login (agent, admin or company) and its profile row.
+// PATCH  — change an existing person's role (e.g. promote an agent to admin).
+// DELETE — remove a login completely (the profile row goes with it).
 // Every call first proves the caller is signed in with an admin profile,
 // then uses the service role client to do the privileged work.
 
@@ -101,5 +102,30 @@ export async function PATCH(req: Request) {
   };
   const { error } = await admin.from("profiles").update(updates).eq("id", user_id);
   if (error) return NextResponse.json({ error: "Could not change the role. Please try again." }, { status: 500 });
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(req: Request) {
+  const gate = await requireAdmin();
+  if ("error" in gate) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  const svc = adminClientOr503();
+  if ("error" in svc) return NextResponse.json({ error: svc.error }, { status: svc.status });
+  const admin = svc.admin;
+
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
+
+  const user_id = String(body.user_id || "");
+  if (!user_id) return NextResponse.json({ error: "Choose a login to remove." }, { status: 400 });
+  if (user_id === gate.user.id) {
+    return NextResponse.json({ error: "You cannot remove your own login. Ask another admin to do it." }, { status: 400 });
+  }
+
+  // Deleting the auth user removes the profile row with it (foreign key cascade).
+  // A person who already has purchases recorded cannot be deleted, because
+  // those purchases point at their profile — the database refuses, and the
+  // message below explains that instead of pretending it is a random failure.
+  const { error } = await admin.auth.admin.deleteUser(user_id);
+  if (error) return NextResponse.json({ error: "Could not remove the login. If this person already has purchases recorded under their name, the login has to stay so those records remain correct." }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
