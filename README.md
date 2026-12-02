@@ -26,7 +26,12 @@ insert into public.profiles (id, role, full_name, phone)
 values ('PASTE-USER-UUID-HERE', 'admin', 'Your Name', 'Your Phone');
 ```
 
-To add agents / companies later: create the login the same way in Authentication, then insert a profile row with role `'agent'`, or role `'company'` plus the `company_id` of a company you first added in Admin → Companies.
+Only the first admin is created this way. After that, the admin manages every login inside the app — no Supabase dashboard needed:
+
+- **Agents and admins:** Admin → Agents & logins → "Add a login" (choose the role). Each agent row has a **Make admin** button, and each admin row a **Make agent** button, to change roles.
+- **Company logins:** Admin → Companies → "Company logins" (add the company first, then its login).
+
+In-dashboard login creation uses `POST/PATCH /api/admin/users`, which verifies the caller is an admin and then uses the Supabase Auth Admin API through the server-only `SUPABASE_SERVICE_ROLE_KEY` (see step 4). If that key is missing, the pages show a notice and login creation stays off.
 
 ### 4. Set environment variables
 Copy `.env.example` to `.env.local` and fill in:
