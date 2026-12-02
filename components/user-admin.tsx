@@ -87,3 +87,26 @@ export function RoleButton({ userId, toRole, label, name }: {
   }
   return <button type="button" className={ghost} disabled={busy} onClick={click}>{busy ? "Working…" : label}</button>;
 }
+
+// Remove a login completely. The person can no longer sign in.
+export function RemoveLoginButton({ userId, name }: { userId: string; name: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  async function click() {
+    const sure = window.confirm(
+      `Remove ${name}'s login completely? They will no longer be able to sign in. This cannot be undone.`);
+    if (!sure) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_id: userId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not remove the login.");
+      router.refresh();
+    } catch (ex) {
+      window.alert(ex instanceof Error ? ex.message : "Could not remove the login.");
+    } finally { setBusy(false); }
+  }
+  return <button type="button" className="rounded-lg bg-red-50 text-red-700 px-3 py-1.5 text-sm font-bold disabled:opacity-50" disabled={busy} onClick={click}>{busy ? "Removing…" : "Remove login"}</button>;
+}
